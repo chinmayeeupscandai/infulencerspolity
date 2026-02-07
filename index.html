@@ -84,6 +84,7 @@
 <body>
   <div class="container">
     <h1>Polity MCQ Generator</h1>
+
     <label for="topic">Enter Topic</label>
     <input type="text" id="topic" placeholder="e.g. Fundamental Rights">
 
@@ -92,11 +93,24 @@
 
     <button id="submitBtn">Generate Questions</button>
 
-    <div class="response-box" id="responseBox">Enter details above and click Generate.</div>
+    <!-- Progress bar (only addition) -->
+    <div id="progressWrapper" style="display:none;margin-top:16px;">
+      <div id="progressBar"
+           style="height:8px;width:0%;background:#ff4d94;border-radius:6px;transition:width 0.3s;">
+      </div>
+    </div>
+
+    <div class="response-box" id="responseBox">
+      Enter details above and click Generate.
+    </div>
   </div>
 
   <script>
     const WEBHOOK = 'https://hook.eu2.make.com/qb95s4kwimg5w175sdh6kkx7xecyiequ';
+
+    const progressWrapper = document.getElementById('progressWrapper');
+    const progressBar = document.getElementById('progressBar');
+
     document.getElementById('submitBtn').addEventListener('click', async () => {
       const topic = document.getElementById('topic').value.trim();
       const difficulty = document.getElementById('difficulty').value.trim();
@@ -107,6 +121,16 @@
         return;
       }
 
+      progressWrapper.style.display = 'block';
+      progressBar.style.width = '0%';
+
+      let progress = 0;
+      const fakeProgress = setInterval(() => {
+        progress += Math.floor(Math.random() * 12) + 8;
+        if (progress > 90) progress = 90;
+        progressBar.style.width = progress + '%';
+      }, 300);
+
       responseBox.innerText = 'Generating questions...';
 
       try {
@@ -116,9 +140,23 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
+
         const data = await res.text();
-        responseBox.innerText = `📘 Topic: ${topic}\n🎯 Difficulty: ${difficulty}\n\n${data}`;
+
+        progressBar.style.width = '100%';
+        clearInterval(fakeProgress);
+
+        setTimeout(() => {
+          progressWrapper.style.display = 'none';
+          progressBar.style.width = '0%';
+        }, 500);
+
+        responseBox.innerText =
+          `📘 Topic: ${topic}\n🎯 Difficulty: ${difficulty}\n\n${data}`;
+
       } catch (err) {
+        clearInterval(fakeProgress);
+        progressWrapper.style.display = 'none';
         responseBox.innerText = 'Error sending data. Please try again.';
       }
     });
